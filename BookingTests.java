@@ -12,83 +12,116 @@ import static org.hamcrest.Matchers.notNullValue;
 
 public class BookingTests {
 
-    static String URL = "https://restful-booker.herokuapp.com";
-    static int bookingID;
-
-
-    @Test
-    public void getBookingTest(){
-
-        Response response = given()
-                .when()
-                .get(URL + "/booking")
-                .then()
-                .statusCode(200)
-                .body("firstname", notNullValue())
-                .extract()
-                .response();
-        response.prettyPrint();
-
-        String firstname = response.jsonPath().getString("firstname");
-        Assertions.assertNotNull(firstname);
-    }
+    private static final String URL = "https://restful-booker.herokuapp.com";
 
     @Test
     public void testCreateBooking() {
 
-        JSONObject bookingDates = new JSONObject();
-        bookingDates.put("checkin", "2025-03-11");
-        bookingDates.put("checkout", "2025-03-12");
-
-        JSONObject payload = new JSONObject();
-        payload.put("firstname", "Jim");
-        payload.put("lastname", "Brown");
-        payload.put("totalprice", 111);
-        payload.put("depositpaid", true);
-        payload.put("bookingdates", bookingDates);
-        payload.put("additionalneeds", "Breakfast");
-
-        Response response = given()
-                .contentType(ContentType.JSON)
-                .body(payload.toString())
-                .when()
-                .post(URL + "/booking")
-                .then()
-                .statusCode(200)
-                .body("booking.firstname", equalTo("Jim"))
-                .body("booking.lastname", equalTo("Brown"))
-                .extract()
-                .response();
-
-        bookingID = response.jsonPath().getInt("bookingid");
-        System.out.println("Created Booking ID: " + bookingID);
+        createBooking()
+            .then()
+            .body("booking.firstname", equalTo("Jim"))
+            .body("booking.lastname", equalTo("Brown"))
+            .body("booking.totalprice", equalTo(111))
+            .body("booking.depositpaid", equalTo(true))
+            .body("booking.bookingdates.checkin", equalTo("2025-03-11"))
+            .body("booking.bookingdates.checkout", equalTo("2025-03-12"))
+            .body("booking.additionalneeds", equalTo("Breakfast"));
     }
     @Test
-    public void testUpdateBooking() {
+    public void testGetBooking() {
 
-        JSONObject bookingDates = new JSONObject();
-        bookingDates.put("checkin", "2025-04-11");
-        bookingDates.put("checkout", "2025-06-12");
+        int bookingId = createBooking().jsonPath().getInt("bookingId");
 
-        JSONObject payload = new JSONObject();
-        payload.put("firstname", "Jerry");
-        payload.put("lastname", "Brick");
-        payload.put("totalprice", 119);
-        payload.put("depositpaid", false);
-        payload.put("bookingdates", bookingDates);
-        payload.put("additionalneeds", "snack");
+        given()
+            .baseUri(URL)
+            .accept(ContentType.JSON)
+            .pathParam("id",bookingId)
+        .when()
+            .get("booking/{id}")
+        .then()
+            .log().ifValidationFails()
+            .statusCode(200)
+            .body("firstname", equalTo("Jim"))
+            .body("lastname", equalTo("Brown"));
+        
+    }
 
-        Response response = given()
+    @Test
+    public void testUpdateBooking(){
+        int bookingId = createBooking().jsonPath().getInt("bookingId");
+        JSONObject updatedBooking = bookingPayload( "Jerry", "Brick", 119, false, "2025-04-11", "2025-06-12", "Snack");
+
+        given()
+            .baseUri(URL)
+                .auth().preemptive().basic("admin", "password123")
                 .contentType(ContentType.JSON)
-                .body(payload.toString())
-                .when()
-                .post(URL + "/booking")
-                .then()
+                .accept(ContentType.JSON)
+                .pathParam("id", bookingId)
+                .body(updatedBooking.toString())
+        .when()
+                .put("/booking/{id}")
+        .then()
+                .log().ifValidationFails()
                 .statusCode(200)
-                .body("booking.firstname", equalTo("Jerry"))
-                .body("booking.lastname", equalTo("Brick"))
-                .extract()
-                .response();
-        response.prettyPrint();
+                .body("firstname", equalTo("Jerry"))
+                .body("lastname", equalTo("Brick"))
+                .body("totalprice", equalTo(119))
+                .body("depositpaid", equalTo(false))
+                .body("bookingdates.checkin", equalTo("2025-04-11"))
+                .body("bookingdates.checkout", equalTo("2025-06-12"))
+                .body("additionalneeds", equalTo("Snack"));
+
+        given()
+            .baseUri(URL)
+            .accept(ContentType.JSON)
+            .pathParam("id",bookingId)
+
+        .when()
+            .get("/booking/{id}")
+
+        .then()
+            .log().ifValidationFails()
+            .statusCode(200)
+            .body("firstname", equalTo("Jerry"))
+            .body("lastname", equalTo("Brick"))
+            .body("totalprice", equalTo(119));
+             
+}
+
+    private Response createBooking() {
+        JSONObject booking = bookingPayload(
+                "Jim", "Brown", 111, true,
+                "2025-03-11", "2025-03-12", "Breakfast"
+        );
+
+        return given()
+                .baseUri(URL)
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(booking.toString())
+        .when()
+                .post("/booking")
+        .then()
+                .log().ifValidationFails()
+                .statusCode(200)
+                .body("bookingid", greaterThan(0))
+                .extract().response();
+    }
+
+    private JSONObject bookingPayload(
+            String firstname, String lastname, int totalPrice, boolean depositPaid,
+            String checkin, String checkout, String additionalNeeds
+    ) {
+        JSONObject bookingDates = new JSONObject()
+                .put("checkin", checkin)
+                .put("checkout", checkout);
+
+        return new JSONObject()
+                .put("firstname", firstname)
+                .put("lastname", lastname)
+                .put("totalprice", totalPrice)
+                .put("depositpaid", depositPaid)
+                .put("bookingdates", bookingDates)
+                .put("additionalneeds", additionalNeeds);
     }
 }
