@@ -5,7 +5,7 @@ import io.restassured.response.Response;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
+import static org.hamcrest.Matchers.greaterThan;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
@@ -37,7 +37,7 @@ public class BookingTests {
             .accept(ContentType.JSON)
             .pathParam("id",bookingId)
         .when()
-            .get("booking/{id}")
+            .get("booking/{Id}")
         .then()
             .log().ifValidationFails()
             .statusCode(200)
@@ -59,7 +59,7 @@ public class BookingTests {
                 .pathParam("id", bookingId)
                 .body(updatedBooking.toString())
         .when()
-                .put("/booking/{id}")
+                .put("/booking/{Id}")
         .then()
                 .log().ifValidationFails()
                 .statusCode(200)
@@ -77,7 +77,7 @@ public class BookingTests {
             .pathParam("id",bookingId)
 
         .when()
-            .get("/booking/{id}")
+            .get("/booking/{Id}")
 
         .then()
             .log().ifValidationFails()
