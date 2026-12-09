@@ -35,7 +35,7 @@ If you are working in an existing checkout, skip the clone step. Check the Maven
 
 ## Test data
 
-Read and update scenarios create their own bookings, so they do not depend on test order or fixed booking IDs. The public API is shared and [resets its data periodically](https://github.com/mwinteringham/restful-booker), so a reset during a run can invalidate a booking created moments earlier.
+Read and update scenarios create their own bookings, so they do not depend on test order or fixed booking IDs. The public API is shared and resets its data periodically. So that a reset during a run can invalidate a booking created moments earlier.
 
 ## License
 
